@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Académie de magie d'Easton</title>
+<!--
+  ÉCRAN DE CHARGEMENT MASHLE
+  L'aube se lève sur Easton à mesure que le chargement avance.
+  Réglages : tout est dans le bloc RÉGLAGES, juste en dessous.
+  Code volontairement ancien (pas de flex, pas de variables CSS) : certains
+  joueurs ont encore le vieux navigateur intégré de GMod.
+-->
+<script>
+// ===================== RÉGLAGES =====================
+var MUSIQUE = "";          // ex : "musique.ogg" (fichier .ogg posé à côté de cette page), "" = pas de musique
+var VOLUME = 0.35;         // de 0 à 1 (multiplié par le volume du jeu du joueur)
+var SECONDES_ASTUCE = 9;   // durée d'affichage de chaque conseil
+
+var ASTUCES = [
+  "Ici, la magie décide de tout. Plus une marque compte de lignes, plus son porteur est puissant.",
+  "Adler, Orca et Lang se disputent la Coupe des Maisons. Chaque point gagné compte.",
+  "Première arrivée à Easton ? Tapez !aide dans le chat : quêtes, commandes et événements, tout y est.",
+  "Choisissez vos sorts avec F4, puis lancez-les avec R, G, B, N et M.",
+  "La touche K ouvre votre arbre de compétences.",
+  "Trois quêtes vous attendent chaque jour. Un bonus récompense ceux qui les terminent toutes : !quetes",
+  "Un différend à régler ? Tapez !duel suivi du nom de votre adversaire.",
+  "Tapez !balais pour voler contre la montre. Le balai est prêté, la gloire non.",
+  "Un Unimarque peut éveiller une deuxième ligne. S'il échoue à l'épreuve, son personnage meurt.",
+  "Seuls les meilleurs réussissent l'examen de sélection divine. Guettez l'ouverture des inscriptions.",
+  "Sans magie ? Il reste les muscles. Les Sans-Magie s'entraînent avec !pompes.",
+  "La nuit, les élèves doivent être au dortoir. Tapez !heure pour connaître l'heure d'Easton.",
+  "Fondez votre club ou rejoignez-en un avec !club, et faites-le grimper au classement.",
+  "On ne dérange jamais Mash pendant qu'il mange un chou à la crème."
+];
+// ====================================================
+</script>
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050b22; }
+body { font-family: Georgia, "Times New Roman", serif; color: #f3ead6; cursor: default; -webkit-user-select: none; user-select: none; }
+div, img, canvas { position: absolute; }
+#ciel, #aube { left: 0; top: 0; width: 100%; height: 100%; }
+#ciel { background: -webkit-linear-gradient(top, #050a20, #0d1b4a 45%, #27408a 85%); background: linear-gradient(to bottom, #050a20, #0d1b4a 45%, #27408a 85%); }
+#aube { opacity: 0; background: -webkit-linear-gradient(top, #1b2f74, #5b67b0 30%, #d99a86 55%, #ffd27d 78%); background: linear-gradient(to bottom, #1b2f74, #5b67b0 30%, #d99a86 55%, #ffd27d 78%); -webkit-transition: opacity 2.5s linear; transition: opacity 2.5s linear; }
+#poussiere { left: 0; top: 0; }
+/* la scène garde ses proportions 16:9 et reste collée en bas */
+#scene, #scene2 { left: 50%; bottom: 0; width: 192rem; height: 108rem; margin-left: -96rem; }
+#cercle { left: 105rem; top: 3rem; width: 52rem; opacity: .8; -webkit-animation: tourne 80s linear infinite; animation: tourne 80s linear infinite; }
+@-webkit-keyframes tourne { to { -webkit-transform: rotate(360deg); } }
+@keyframes tourne { to { transform: rotate(360deg); } }
+#chateau { left: 42rem; bottom: 21rem; width: 150rem; }
+#brume { left: 0; bottom: 0; width: 100%; height: 42rem; background: -webkit-linear-gradient(top, rgba(5,11,34,0), rgba(5,11,34,.95) 50%, #050b22); background: linear-gradient(to bottom, rgba(5,11,34,0), rgba(5,11,34,.95) 50%, #050b22); }
+#lucioles { left: 84rem; bottom: 40rem; width: 62rem; -webkit-animation: vacille 4s ease-in-out infinite; animation: vacille 4s ease-in-out infinite; }
+.etoile { -webkit-animation: vacille 3s ease-in-out infinite; animation: vacille 3s ease-in-out infinite; }
+@-webkit-keyframes vacille { 0%,100% { opacity: .95; } 50% { opacity: .35; } }
+@keyframes vacille { 0%,100% { opacity: .95; } 50% { opacity: .35; } }
+#logo { left: 5rem; top: 1.5rem; width: 68rem; }
+#eleves { left: 3rem; bottom: 27rem; width: 74rem; }
+#panneau { left: 5rem; bottom: 14rem; width: 72rem; height: 18rem; background: url(panneau.png); background-size: 100% 100%; }
+#parchemin { left: 3.4rem; top: 2.6rem; width: 16.4rem; }
+#etat, #serveur { left: 22rem; right: 4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#etat { top: 4.6rem; font-size: 2.5rem; line-height: 3.6rem; color: #ffde96; font-weight: bold; }
+#serveur { top: 9.2rem; font-size: 2rem; line-height: 3rem; color: #c9bfa8; }
+#conseil { right: 5rem; bottom: 14rem; width: 72rem; height: 30.6rem; background: url(conseil.png); background-size: 100% 100%; }
+#astuce { left: 5rem; right: 5rem; top: 17rem; height: 10rem; -webkit-transition: opacity .6s; transition: opacity .6s; }
+#astuce table { width: 100%; height: 100%; border-collapse: collapse; }
+#astuce td { padding: 0; text-align: center; vertical-align: middle; font-size: 2.4rem; line-height: 3.3rem; }
+#barre { left: 5rem; bottom: 4rem; width: 156rem; height: 6.2rem; }
+#barre img { left: 0; top: 0; width: 156rem; height: 6.2rem; }
+#avance { left: 0; top: 0; height: 100%; width: 0; overflow: hidden; -webkit-transition: width .8s ease-out; transition: width .8s ease-out; }
+#coureur { left: 0; top: -3.4rem; width: 11.6rem; height: 9.5rem; margin-left: -5.8rem; -webkit-transition: left .8s ease-out; transition: left .8s ease-out; }
+#barre #coureur img { width: 11.6rem; height: 9.5rem; -webkit-animation: sautille .7s ease-in-out infinite; animation: sautille .7s ease-in-out infinite; }
+@-webkit-keyframes sautille { 0%,100% { -webkit-transform: translateY(0) rotate(-3deg); } 50% { -webkit-transform: translateY(-9%) rotate(3deg); } }
+@keyframes sautille { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9%) rotate(3deg); } }
+#badge { right: 5rem; bottom: 2.8rem; width: 21rem; height: 8.9rem; background: url(pourcent.png); background-size: 100% 100%; }
+#pct { left: 0; width: 100%; top: 0; line-height: 8.7rem; text-align: center; font-size: 4rem; font-weight: bold; font-style: italic; color: #ffd984; }
+</style></head>
+<body>
+<div id="ciel"></div><div id="aube"></div>
+<canvas id="poussiere"></canvas>
+<div id="scene">
+  <img id="cercle" src="cercle.png" alt="">
+  <img class="etoile" src="etoile.png" alt="" style="left:82rem;top:8rem;width:10rem">
+  <img class="etoile" src="etoile2.png" alt="" style="left:160rem;top:6rem;width:7rem;-webkit-animation-delay:-1.2s;animation-delay:-1.2s">
+  <img class="etoile" src="etoile2.png" alt="" style="left:95rem;top:26rem;width:5rem;-webkit-animation-delay:-2s;animation-delay:-2s">
+  <img class="etoile" src="etoile.png" alt="" style="left:177rem;top:17rem;width:7rem;-webkit-animation-delay:-.6s;animation-delay:-.6s">
+  <img id="chateau" src="chateau.png" alt="">
+</div>
+<div id="brume" class="large"></div>
+<div id="scene2" class="cadre">
+  <img id="lucioles" src="poussiere.png" alt="">
+  <img id="eleves" src="eleves.png" alt="">
+  <img id="logo" src="logo.png" alt="Académie de magie d'Easton">
+  <div id="panneau"><img id="parchemin" src="parchemin.png" alt=""><div id="etat">Les portes d'Easton s'ouvrent...</div><div id="serveur"></div></div>
+  <div id="conseil"><div id="astuce"><table><tr><td id="aTexte"></td></tr></table></div></div>
+  <div id="barre">
+    <img src="barre_vide.png" alt="">
+    <div id="avance"><img src="barre_pleine.png" alt=""></div>
+    <div id="coureur"><img src="chou.png" alt=""></div>
+  </div>
+  <div id="badge"><div id="pct">0 %</div></div>
+</div>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function txt(id, t) { $(id).textContent = t; }
+
+  // ---- mise à l'échelle ----
+  var W, H, cv = $("poussiere"), cx = cv.getContext("2d");
+  function taille() {
+    W = window.innerWidth; H = window.innerHeight;
+    document.documentElement.style.fontSize = Math.min(W / 1920, H / 1080) * 10 + "px";
+    cv.width = W; cv.height = H;
+  }
+  window.onresize = taille;
+  taille();
+
+  // ---- progression : ne recule jamais ----
+  var total = 0, avance = 0;
+  function progres(p) {
+    p = Math.max(avance, Math.min(1, p));
+    avance = p;
+    $("avance").style.width = p * 100 + "%";
+    $("coureur").style.left = 2 + p * 96 + "%";
+    txt("pct", Math.floor(p * 100) + " %");
+    $("aube").style.opacity = p * p * 0.9;
+  }
+
+  // ---- étapes annoncées par GMod ----
+  var ETAPES = [
+    [/retrieving server info/i, "Le hibou cherche l'adresse de l'école...", 0.03],
+    [/workshop complete/i, "Les malles sont prêtes", 0.6],
+    [/mounting|extracting/i, "On range les grimoires...", 0],
+    [/sending client info|client info sent/i, "Votre nom est inscrit au registre...", 0.95],
+    [/starting lua/i, "Les cours vont commencer...", 0.98],
+    [/received all lua|parse|lua files/i, "Les professeurs relisent leurs sorts...", 0.9],
+    [/requesting|download(ing)? .*lua/i, "Les professeurs préparent leurs sorts...", 0.05]
+  ];
+  function court(f) {
+    f = String(f).replace(/\\/g, "/");
+    f = f.substring(f.lastIndexOf("/") + 1).replace(/'$/, "");
+    return f.length > 44 ? f.substring(0, 42) + "..." : f;
+  }
+  window.SetFilesTotal = function (n) { total = Number(n) || 0; };
+  window.SetFilesNeeded = function (n) {
+    n = Number(n) || 0;
+    if (n > total) total = n;
+    if (total > 0) progres(0.05 + 0.85 * (1 - n / total));
+  };
+  window.DownloadingFile = function (f) { txt("etat", "Réception : " + court(f)); };
+  window.SetStatusChanged = function (s) {
+    for (var i = 0; i < ETAPES.length; i++) {
+      if (ETAPES[i][0].test(s)) { txt("etat", ETAPES[i][1]); progres(ETAPES[i][2]); return; }
+    }
+    txt("etat", court(s));
+  };
+  window.GameDetails = function (nom, url, map, places, steamid, mode, volume) {
+    var t = [];
+    if (nom) t.push(nom);
+    if (map) t.push(map);
+    if (places) t.push(places + " places");
+    txt("serveur", t.join("   \u2022   "));
+    musique(volume === undefined ? 1 : Number(volume));
+  };
+
+  // ---- musique (facultative) ----
+  var son = null;
+  function musique(v) {
+    if (!MUSIQUE || son) return;
+    if (isNaN(v)) v = 1;
+    if (v > 1) v = v / 100;
+    son = document.createElement("audio");
+    son.src = MUSIQUE; son.loop = true; son.volume = 0;
+    var but = Math.max(0, Math.min(1, VOLUME * v)), p = son.play();
+    if (p && p["catch"]) p["catch"](function () {});
+    var id = setInterval(function () {
+      son.volume = Math.min(but, son.volume + 0.01);
+      if (son.volume >= but) clearInterval(id);
+    }, 60);
+  }
+
+  // ---- conseils : le premier est toujours celui de la liste, puis au hasard ----
+  var reste = [];
+  function astuce(n) {
+    if (n === undefined) {
+      if (!reste.length) for (var k = 0; k < ASTUCES.length; k++) reste.push(k);
+      n = reste.splice(Math.floor(Math.random() * reste.length), 1)[0];
+    }
+    txt("aTexte", ASTUCES[n]);
+  }
+  for (var k = 1; k < ASTUCES.length; k++) reste.push(k);
+  astuce(0);
+  setInterval(function () {
+    $("astuce").style.opacity = 0;
+    setTimeout(function () { astuce(); $("astuce").style.opacity = 1; }, 650);
+  }, SECONDES_ASTUCE * 1000);
+
+  // ---- poussière dorée ----
+  var P = [];
+  for (var j = 0; j < 46; j++) P.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, v: 0.008 + Math.random() * 0.02, p: Math.random() * 6.28 });
+  var frame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { setTimeout(f, 33); };
+  var avant = +new Date();
+  function boucle() {
+    var t = +new Date(), dt = Math.min(0.1, (t - avant) / 1000);
+    avant = t;
+    cx.clearRect(0, 0, W, H);
+    for (var i = 0; i < P.length; i++) {
+      var q = P[i];
+      q.y -= q.v * dt;
+      if (q.y < -0.02) { q.y = 1.02; q.x = Math.random(); }
+      var x = (q.x + Math.sin(t / 3000 + q.p) * 0.01) * W, y = q.y * H, r = q.r * H / 1080 * (1.3 + Math.sin(t / 700 + q.p) * 0.4);
+      cx.fillStyle = "rgba(255,214,130," + (0.35 + 0.3 * Math.sin(t / 900 + q.p)) + ")";
+      cx.beginPath(); cx.moveTo(x, y - r * 2); cx.lineTo(x + r, y); cx.lineTo(x, y + r * 2); cx.lineTo(x - r, y); cx.closePath(); cx.fill();
+    }
+    frame(boucle);
+  }
+  boucle();
+  progres(0.01);
+
+  // ---- essai dans un navigateur : ajouter ?essai à l'adresse ----
+  if (location.search.indexOf("essai") >= 0) {
+    window.GameDetails("Nom du serveur", "", "nom_de_la_map", 60, "", "mangarp", 1);
+    window.SetFilesTotal(120);
+    var n = 120, id = setInterval(function () {
+      n--;
+      window.DownloadingFile("materials/mashle/illustration_" + (120 - n) + ".vmt");
+      window.SetFilesNeeded(n);
+      if (n <= 0) { clearInterval(id); window.SetStatusChanged("Client info sent!"); setTimeout(function () { window.SetStatusChanged("Starting Lua..."); }, 2000); }
+    }, 150);
+  }
+})();
+</script>
+</body>
+</html>
